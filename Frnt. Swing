@@ -1,0 +1,197 @@
+import javax.swing.*;
+import java.awt.*;
+import java.awt.event.*;
+
+public class QuickNotesGUI {
+    private JFrame frame;
+    private CardLayout cardLayout;
+    private JPanel mainPanel;
+
+    // Panels
+    private JPanel loginPanel, registerPanel, dashboardPanel, notePanel;
+
+    private String currentUser = null;
+
+    public QuickNotesGUI() {
+        frame = new JFrame("QuickNotes App");
+        frame.setSize(500, 400);
+        frame.setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
+        frame.setLocationRelativeTo(null);
+
+        cardLayout = new CardLayout();
+        mainPanel = new JPanel(cardLayout);
+
+        createLoginPanel();
+        createRegisterPanel();
+        createDashboardPanel();
+
+        frame.add(mainPanel);
+        frame.setVisible(true);
+    }
+
+    // ---------------- LOGIN PANEL ----------------
+    private void createLoginPanel() {
+        loginPanel = new JPanel(new GridLayout(5, 1, 10, 10));
+        loginPanel.setBorder(BorderFactory.createEmptyBorder(30, 40, 30, 40));
+
+        JLabel lblTitle = new JLabel("QuickNotes Login", JLabel.CENTER);
+        lblTitle.setFont(new Font("Arial", Font.BOLD, 18));
+        JTextField tfUser = new JTextField();
+        JPasswordField tfPass = new JPasswordField();
+
+        JButton btnLogin = new JButton("Login");
+        JButton btnRegister = new JButton("Register");
+
+        loginPanel.add(lblTitle);
+        loginPanel.add(new JLabel("Username:"));
+        loginPanel.add(tfUser);
+        loginPanel.add(new JLabel("Password:"));
+        loginPanel.add(tfPass);
+
+        JPanel btns = new JPanel();
+        btns.add(btnLogin);
+        btns.add(btnRegister);
+        loginPanel.add(btns);
+
+        btnLogin.addActionListener(e -> {
+            String user = tfUser.getText();
+            String pass = new String(tfPass.getPassword());
+            if (QuickNotesDB.login(user, pass)) {
+                currentUser = user;
+                JOptionPane.showMessageDialog(frame, "Login successful!");
+                cardLayout.show(mainPanel, "dashboard");
+            } else {
+                JOptionPane.showMessageDialog(frame, "Invalid credentials!");
+            }
+        });
+
+        btnRegister.addActionListener(e -> cardLayout.show(mainPanel, "register"));
+
+        mainPanel.add(loginPanel, "login");
+    }
+
+    // ---------------- REGISTER PANEL ----------------
+    private void createRegisterPanel() {
+        registerPanel = new JPanel(new GridLayout(6, 1, 10, 10));
+        registerPanel.setBorder(BorderFactory.createEmptyBorder(30, 40, 30, 40));
+
+        JLabel lblTitle = new JLabel("Register New Account", JLabel.CENTER);
+        lblTitle.setFont(new Font("Arial", Font.BOLD, 18));
+
+        JTextField tfUser = new JTextField();
+        JTextField tfEmail = new JTextField();
+        JPasswordField tfPass = new JPasswordField();
+
+        JButton btnSubmit = new JButton("Register");
+        JButton btnBack = new JButton("Back");
+
+        registerPanel.add(lblTitle);
+        registerPanel.add(new JLabel("Username:"));
+        registerPanel.add(tfUser);
+        registerPanel.add(new JLabel("Email:"));
+        registerPanel.add(tfEmail);
+        registerPanel.add(new JLabel("Password:"));
+        registerPanel.add(tfPass);
+
+        JPanel btns = new JPanel();
+        btns.add(btnSubmit);
+        btns.add(btnBack);
+        registerPanel.add(btns);
+
+        btnSubmit.addActionListener(e -> {
+            String user = tfUser.getText();
+            String pass = new String(tfPass.getPassword());
+            String email = tfEmail.getText();
+            if (QuickNotesDB.addUser(user, pass, email)) {
+                JOptionPane.showMessageDialog(frame, "Registration successful! Please login.");
+                cardLayout.show(mainPanel, "login");
+            } else {
+                JOptionPane.showMessageDialog(frame, "Username already exists!");
+            }
+        });
+
+        btnBack.addActionListener(e -> cardLayout.show(mainPanel, "login"));
+
+        mainPanel.add(registerPanel, "register");
+    }
+
+    // ---------------- DASHBOARD PANEL ----------------
+    private void createDashboardPanel() {
+        dashboardPanel = new JPanel();
+        dashboardPanel.setLayout(new BoxLayout(dashboardPanel, BoxLayout.Y_AXIS));
+        dashboardPanel.setBorder(BorderFactory.createEmptyBorder(30, 40, 30, 40));
+
+        JLabel lbl = new JLabel("Welcome to QuickNotes!", JLabel.CENTER);
+        lbl.setFont(new Font("Arial", Font.BOLD, 18));
+        lbl.setAlignmentX(Component.CENTER_ALIGNMENT);
+
+        JButton btnNotebook = new JButton("Create Notebook");
+        JButton btnTextNote = new JButton("Add Text Note");
+        JButton btnVoiceNote = new JButton("Add Voice Note");
+        JButton btnLogout = new JButton("Logout");
+
+        btnNotebook.setAlignmentX(Component.CENTER_ALIGNMENT);
+        btnTextNote.setAlignmentX(Component.CENTER_ALIGNMENT);
+        btnVoiceNote.setAlignmentX(Component.CENTER_ALIGNMENT);
+        btnLogout.setAlignmentX(Component.CENTER_ALIGNMENT);
+
+        dashboardPanel.add(lbl);
+        dashboardPanel.add(Box.createVerticalStrut(20));
+        dashboardPanel.add(btnNotebook);
+        dashboardPanel.add(Box.createVerticalStrut(10));
+        dashboardPanel.add(btnTextNote);
+        dashboardPanel.add(Box.createVerticalStrut(10));
+        dashboardPanel.add(btnVoiceNote);
+        dashboardPanel.add(Box.createVerticalStrut(10));
+        dashboardPanel.add(btnLogout);
+
+        btnNotebook.addActionListener(e -> {
+            String name = JOptionPane.showInputDialog(frame, "Enter notebook name:");
+            if (name != null && !name.isBlank()) {
+                QuickNotesDB.addNotebook(name, currentUser);
+                JOptionPane.showMessageDialog(frame, "Notebook created!");
+            }
+        });
+
+        btnTextNote.addActionListener(e -> {
+            JTextField titleField = new JTextField();
+            JTextArea contentArea = new JTextArea(5, 20);
+            JScrollPane sp = new JScrollPane(contentArea);
+            Object[] msg = {"Title:", titleField, "Content:", sp};
+            int result = JOptionPane.showConfirmDialog(frame, msg, "Add Text Note", JOptionPane.OK_CANCEL_OPTION);
+            if (result == JOptionPane.OK_OPTION) {
+                QuickNotesDB.addTextNote(titleField.getText(), contentArea.getText(), 1);
+                JOptionPane.showMessageDialog(frame, "Text note added!");
+            }
+        });
+
+        btnVoiceNote.addActionListener(e -> {
+            JTextField titleField = new JTextField();
+            JTextField pathField = new JTextField();
+            JTextField durField = new JTextField();
+            Object[] msg = {"Title:", titleField, "Audio Path:", pathField, "Duration (seconds):", durField};
+            int result = JOptionPane.showConfirmDialog(frame, msg, "Add Voice Note", JOptionPane.OK_CANCEL_OPTION);
+            if (result == JOptionPane.OK_OPTION) {
+                try {
+                    int dur = Integer.parseInt(durField.getText());
+                    QuickNotesDB.addVoiceNote(titleField.getText(), pathField.getText(), dur, 1);
+                    JOptionPane.showMessageDialog(frame, "Voice note added!");
+                } catch (NumberFormatException ex) {
+                    JOptionPane.showMessageDialog(frame, "Invalid duration!");
+                }
+            }
+        });
+
+        btnLogout.addActionListener(e -> {
+            currentUser = null;
+            cardLayout.show(mainPanel, "login");
+        });
+
+        mainPanel.add(dashboardPanel, "dashboard");
+    }
+
+    // ---------------- MAIN ----------------
+    public static void main(String[] args) {
+        SwingUtilities.invokeLater(QuickNotesGUI::new);
+    }
+}
